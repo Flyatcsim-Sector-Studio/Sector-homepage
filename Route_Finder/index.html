@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>航路查询系统</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #e8f1f8, #ffffff);
+      color: #2c3e50;
+    }
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      background: #fff;
+      padding: 30px 40px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #34495e;
+      margin-bottom: 30px;
+    }
+    label {
+      font-weight: bold;
+      display: inline-block;
+      margin: 10px 10px 10px 0;
+    }
+    input {
+      padding: 10px;
+      font-size: 16px;
+      margin: 10px 20px 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 120px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: linear-gradient(to right, #3498db, #5dade2);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: linear-gradient(to right, #2e86de, #3498db);
+    }
+    #result {
+      margin-top: 30px;
+    }
+    .route-card {
+      background: #f9fbfe;
+      padding: 20px;
+      border: 1px solid #e1e4e8;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .route-card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #2980b9;
+    }
+    .info-line {
+      margin: 6px 0;
+    }
+    .label {
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    .value {
+      margin-left: 8px;
+      color: #555;
+    }
+    .error {
+      color: #e74c3c;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+      input {
+        width: 100px;
+        margin: 5px 10px 5px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>航路查询系统</h1>
+
+    <div class="form">
+      <label for="dep">起飞机场:</label>
+      <input type="text" id="dep" placeholder="如 ZBAA" />
+      <label for="arr">到达机场:</label>
+      <input type="text" id="arr" placeholder="如 ZBES" />
+      <button onclick="queryRoute()">查询</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    async function queryRoute() {
+      const dep = document.getElementById("dep").value.trim().toUpperCase();
+      const arr = document.getElementById("arr").value.trim().toUpperCase();
+      const key = `${dep}-${arr}`;
+      const resultDiv = document.getElementById("result");
+
+      resultDiv.innerHTML = "";
+
+      if (!dep || !arr) {
+        resultDiv.innerHTML = '<p class="error">请输入起飞和到达机场。</p>';
+        return;
+      }
+
+      try {
+        const res = await fetch("data.json");
+        const data = await res.json();
+
+        if (!data[key]) {
+          resultDiv.innerHTML = `<p class="error">未找到从 <strong>${dep}</strong> 到 <strong>${arr}</strong> 的航路。</p>`;
+          return;
+        }
+
+        let html = `<h2 style="margin-bottom: 20px;">${dep} → ${arr} 航路信息</h2>`;
+        data[key].forEach((item, index) => {
+          html += `
+            <div class="route-card">
+              <h3>Route ${index + 1}</h3>
+              <div class="info-line"><span class="label">航路:</span><span class="value">${item.Route}</span></div>
+              <div class="info-line"><span class="label">备注:</span><span class="value">${item.Remark || "无"}</span></div>
+              <div class="info-line"><span class="label">飞行高度:</span><span class="value">${item.Alt || "未知"}</span></div>
+              <div class="info-line"><span class="label">最低高度:</span><span class="value">${item.MinAlt || "未知"} 米</span></div>
+              <div class="info-line"><span class="label">航程距离:</span><span class="value">${item.Distance || "未知"} 公里</span></div>
+            </div>
+          `;
+        });
+        resultDiv.innerHTML = html;
+      } catch (err) {
+        resultDiv.innerHTML = `<p class="error">读取数据失败。</p>`;
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
